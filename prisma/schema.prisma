@@ -1,0 +1,384 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. ENUMS
+// ==========================================
+enum Role {
+  WARGA
+  KETUA_RT
+  BENDAHARA
+  SATPAM
+}
+
+enum StatusSurat {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum StatusLaporan {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum StatusTamu {
+  MASUK
+  KELUAR
+}
+
+enum JenisTransaksiKas {
+  PEMASUKAN
+  PENGELUARAN
+}
+
+enum StatusPinjam {
+  DIPINJAM
+  DIKEMBALIKAN
+  TERLAMBAT
+}
+
+enum JenisTabungan {
+  SETOR
+  TARIK
+}
+
+enum StatusPengajuanPinjaman {
+  PENDING
+  APPROVED
+  REJECTED
+  LUNAS
+}
+
+// ==========================================
+// 2. USER & KEPENDUDUKAN
+// ==========================================
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role     @default(WARGA)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  warga Warga?
+}
+
+model KartuKeluarga {
+  id        String   @id @default(uuid())
+  nomorKK   String   @unique
+  alamat    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  warga Warga[]
+}
+
+model Warga {
+  id              String         @id @default(uuid())
+  userId          String         @unique
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kartuKeluargaId String?
+  kartuKeluarga   KartuKeluarga? @relation(fields: [kartuKeluargaId], references: [id])
+
+  nik          String    @unique
+  namaLengkap  String
+  noHp         String
+  nomorRumah   String
+  jenisKelamin String?   // "L" / "P"
+  tglLahir     DateTime?
+  statusKawin  String?   // "Kawin" / "Belum Kawin" / "Janda" / "Duda"
+  statusWarga  String    @default("Tetap") // "Tetap" / "Kontrak"
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  iuran            Iuran[]
+  suratPengantar   SuratPengantar[]
+  bukuTamu         BukuTamu[]
+  laporan          Laporan[]
+  peminjamanBarang PeminjamanBarang[]
+  pollingVote      PollingVote[]
+  tabungan         TabunganWarga?
+  arisan           PesertaArisan[]
+  pinjaman         Pinjaman[]
+  umkm             UmkmWarga[]
+  bansos           BansosWarga[]
+}
+
+// ==========================================
+// 3. OPERASIONAL RT & LAYANAN
+// ==========================================
+model Iuran {
+  id           String    @id @default(uuid())
+  wargaId      String
+  warga        Warga     @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  bulan        Int
+  tahun        Int
+  jumlah       Float
+  isLunas      Boolean   @default(false)
+  tanggalBayar DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model SuratPengantar {
+  id         String      @id @default(uuid())
+  wargaId    String
+  warga      Warga       @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  jenisSurat String
+  keperluan  String
+  status     StatusSurat @default(PENDING)
+  catatan    String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model BukuTamu {
+  id        String     @id @default(uuid())
+  wargaId   String
+  warga     Warga      @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  namaTamu  String
+  keperluan String
+  nomorKTP  String?
+  status    StatusTamu @default(MASUK)
+  jamMasuk  DateTime   @default(now())
+  jamKeluar DateTime?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Laporan {
+  id        String        @id @default(uuid())
+  wargaId   String
+  warga     Warga         @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  judul     String
+  deskripsi String
+  kategori  String
+  fotoUrl   String?
+  status    StatusLaporan @default(PENDING)
+  tanggapan String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Pengumuman {
+  id        String   @id @default(uuid())
+  judul     String
+  isi       String
+  kategori  String   @default("Umum")
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ==========================================
+// 4. KEUANGAN EXTENDED & INVENTARIS
+// ==========================================
+model KasRT {
+  id         String            @id @default(uuid())
+  jenis      JenisTransaksiKas
+  kategori   String
+  jumlah     Float
+  keterangan String
+  rekening   String            @default("TUNAI")
+  createdAt  DateTime          @default(now())
+}
+
+model TabunganWarga {
+  id        String              @id @default(uuid())
+  wargaId   String              @unique
+  warga     Warga               @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  saldo     Float               @default(0)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  transaksi TransaksiTabungan[]
+}
+
+model TransaksiTabungan {
+  id         String        @id @default(uuid())
+  tabunganId String
+  tabungan   TabunganWarga @relation(fields: [tabunganId], references: [id], onDelete: Cascade)
+  jenis      JenisTabungan
+  jumlah     Float
+  keterangan String?
+  createdAt  DateTime      @default(now())
+}
+
+model ArisanRT {
+  id           String          @id @default(uuid())
+  namaArisan   String
+  nominalIuran Float
+  periode      String          // "Mingguan", "Bulanan"
+  status       String          @default("AKTIF")
+  createdAt    DateTime        @default(now())
+  peserta      PesertaArisan[]
+}
+
+model PesertaArisan {
+  id         String   @id @default(uuid())
+  arisanId   String
+  arisan     ArisanRT @relation(fields: [arisanId], references: [id], onDelete: Cascade)
+  wargaId    String
+  warga      Warga    @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  isPemenang Boolean  @default(false)
+  tglMenang  DateTime?
+  createdAt  DateTime @default(now())
+}
+
+model Pinjaman {
+  id           String                  @id @default(uuid())
+  wargaId      String
+  warga        Warga                   @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  jumlah       Float
+  tenorBulan   Int
+  sisaPinjaman Float
+  status       StatusPengajuanPinjaman @default(PENDING)
+  keterangan   String?
+  createdAt    DateTime                @default(now())
+  angsuran     AngsuranPinjaman[]
+}
+
+model AngsuranPinjaman {
+  id         String   @id @default(uuid())
+  pinjamanId String
+  pinjaman   Pinjaman @relation(fields: [pinjamanId], references: [id], onDelete: Cascade)
+  jumlah     Float
+  createdAt  DateTime @default(now())
+}
+
+model Inventaris {
+  id         String             @id @default(uuid())
+  namaBarang String
+  kategori   String
+  jumlah     Int
+  kondisi    String
+  fotoUrl    String?
+  peminjaman PeminjamanBarang[]
+  createdAt  DateTime           @default(now())
+}
+
+model PeminjamanBarang {
+  id             String       @id @default(uuid())
+  inventarisId   String
+  inventaris     Inventaris   @relation(fields: [inventarisId], references: [id])
+  wargaId        String
+  warga          Warga        @relation(fields: [wargaId], references: [id])
+  jumlah         Int
+  tglPinjam      DateTime     @default(now())
+  rencanaKembali DateTime
+  status         StatusPinjam @default(DIPINJAM)
+}
+
+// ==========================================
+// 5. LAYANAN SOSIAL, UMKM & KEGIATAN
+// ==========================================
+model UmkmWarga {
+  id        String   @id @default(uuid())
+  wargaId   String
+  warga     Warga    @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  namaUsaha String
+  kategori  String   // "Kuliner", "Fashion", "Jasa", "Lainnya"
+  deskripsi String?
+  kontakWa  String?
+  status    String   @default("AKTIF")
+  createdAt DateTime @default(now())
+}
+
+model BansosWarga {
+  id          String   @id @default(uuid())
+  wargaId     String
+  warga       Warga    @relation(fields: [wargaId], references: [id], onDelete: Cascade)
+  jenisBansos String   // "BLT", "Sembako"
+  tahun       Int
+  status      String   @default("AKTIF")
+  keterangan  String?
+  createdAt   DateTime @default(now())
+}
+
+model KegiatanRT {
+  id          String   @id @default(uuid())
+  judul       String
+  kategori    String   // "Kerja Bakti", "Rapat", "Sosialisasi"
+  tglKegiatan DateTime
+  jamMulai    String
+  jamSelesai  String?
+  lokasi      String
+  deskripsi   String?
+  createdAt   DateTime @default(now())
+}
+
+model NotulenRapat {
+  id        String   @id @default(uuid())
+  judul     String
+  moderator String
+  tempat    String
+  isi       String
+  status    String   @default("DRAFT") // "DRAFT", "FINAL"
+  createdAt DateTime @default(now())
+}
+
+model StrukturOrganisasi {
+  id        String   @id @default(uuid())
+  jabatan   String   // "Ketua RT", "Sekretaris", "Bendahara", "Seksi Keamanan"
+  nama      String
+  fotoUrl   String?
+  noHp      String?
+  createdAt DateTime @default(now())
+}
+
+model Polling {
+  id        String          @id @default(uuid())
+  judul     String
+  deskripsi String
+  status    String          @default("AKTIF")
+  pilihan   PollingOption[]
+  votes     PollingVote[]
+  createdAt DateTime        @default(now())
+}
+
+model PollingOption {
+  id        String        @id @default(uuid())
+  pollingId String
+  polling   Polling       @relation(fields: [pollingId], references: [id], onDelete: Cascade)
+  teks      String
+  votes     PollingVote[]
+}
+
+model PollingVote {
+  id        String        @id @default(uuid())
+  pollingId String
+  polling   Polling       @relation(fields: [pollingId], references: [id], onDelete: Cascade)
+  optionId  String
+  option    PollingOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  wargaId   String
+  warga     Warga         @relation(fields: [wargaId], references: [id])
+
+  @@unique([pollingId, wargaId])
+}
+
+model PengaturanRT {
+  id             String   @id @default("1")
+  namaRt         String   @default("RT 003")
+  namaRw         String   @default("RW 003")
+  kelurahan      String   @default("Kebontemu")
+  kecamatan      String   @default("Purwodadi")
+  kota           String   @default("Grobogan")
+  provinsi       String   @default("Jawa Tengah")
+  kodePos        String   @default("58211")
+  noTelepon      String?
+  alamat         String?
+  logoUrl        String?
+  youtubeApiKey  String?
+  ketuaRtNama    String?
+  sekretarisNama String?
+  bendaharaNama  String?
+  updatedAt      DateTime @updatedAt
+}

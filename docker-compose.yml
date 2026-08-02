@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres_rt_pintar
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: db_app_rt
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: backend_rt_pintar
+    restart: always
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: 'postgresql://postgres:admin123@postgres:5432/db_app_rt?schema=public'
+      JWT_SECRET: 'super_secret_key_rt_pintar_2026'
+      TZ: 'Asia/Jakarta'
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
