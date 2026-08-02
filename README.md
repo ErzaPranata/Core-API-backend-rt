@@ -156,17 +156,12 @@ Seluruh akun di bawah menggunakan password default: **`password123`**
 
 | Role / Jabatan | Email Login | Nama Lengkap | Keterangan Akses |
 | --- | --- | --- | --- |
-| **Ketua RT** | `rt@gmail.com` | Pak Bambang | Full Akses Admin + Approval
-|
-| **Bendahara** | `bendahara@gmail.com` | Ibu Ani | Akses Kas RT, Iuran, Tabungan
-|
+| **Ketua RT** | `rt@gmail.com` | Pak Bambang | Full Akses Admin + Approval |
+| **Bendahara** | `bendahara@gmail.com` | Ibu Ani | Akses Kas RT, Iuran, Tabungan |
 | **Sekretaris** | `sekretaris@gmail.com` | Ibu Wulandari | Akses Pengumuman, Surat, Notulen |
-| **Satpam** | `satpam@gmail.com` | Pak Tejo | Akses E-Visitor / Buku Tamu Pos
-|
-| **Warga (Budi)** | `budi@gmail.com` | Budi Santoso | Akses Personal, Pinjaman Lunas Sebagian
-|
-| **Warga (Siti)** | `siti@gmail.com` | Siti Rahmawati | Akses Personal, Status Pinjaman Pending, UMKM, Bansos
-|
+| **Satpam** | `satpam@gmail.com` | Pak Tejo | Akses E-Visitor / Buku Tamu Pos |
+| **Warga (Budi)** | `budi@gmail.com` | Budi Santoso | Akses Personal, Pinjaman Lunas Sebagian |
+| **Warga (Siti)** | `siti@gmail.com` | Siti Rahmawati | Akses Personal, Status Pinjaman Pending, UMKM, Bansos |
 
 
 ---
